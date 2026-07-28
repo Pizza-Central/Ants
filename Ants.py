@@ -24,6 +24,7 @@ play = True
 isDragging = False
 lastMouseX = 0
 lastMouseY = 0
+screenRect = pygame.Rect(0, 0, 18000, 10000)
 
 #create a new tile
 def createTile(baseColor, roughness = 15):
@@ -94,24 +95,44 @@ class Ant(pygame.sprite.Sprite):
         self.timer = 0
         ants.add(self)
     def update(self):
-        self.timer += (random.randint(100, 500))/100
+
+        if self.rect.top <= 0:
+            self.direction += random.randint(170, 190)
+        if self.rect.left <= 0:
+                self.direction += random.randint(170, 190)
+        if self.rect.right >= 18000:
+            self.direction += random.randint(170, 190)
+        if self.rect.bottom >= 10000:
+            self.direction += random.randint(170, 190)
+        
+        self.timer += (random.randint(0, 1000))/100
         if self.timer >= 1000:
             self.direction = random.randint(0, 360)
             self.timer = 0
         angleRadians = math.radians(self.direction)
+
+        
         if self.state == "search":
             self.x += math.cos(angleRadians) * self.speed
             self.y -= math.sin(angleRadians) * self.speed
 
         self.image = pygame.transform.rotate(self.originalImage, self.direction)
         self.rect = self.image.get_rect()
+        self.rect.center = (int(self.x), int(self.y))
+
+        self.rect.clamp_ip(screenRect)
+
+        if not self.rect.centerx == int(self.x):
+            self.x = float(self.rect.centerx)
+        if not self.rect.centery == int(self.y):
+            self.y = float(self.rect.centery)
 
 
         
 
 for i in range(50):
     randomAngle = random.randint(0, 360)
-    Ant(0, 0, direction=randomAngle)
+    Ant(10, 10, direction=randomAngle)
 
 
 #game loop
