@@ -110,16 +110,27 @@ class Ant(pygame.sprite.Sprite):
         if self.rect.bottom >= 10000:
             self.direction += random.randint(170, 190)
         
-        self.timer += (random.randint(0, 1000))/100
-        if self.timer >= 1000:
-            self.direction = random.randint(0, 360)
-            self.timer = 0
+
         angleRadians = math.radians(self.direction)
 
-
         if self.state == "search":
+            self.timer += (random.randint(0, 1000))/100
+            if self.timer >= 1000:
+                self.direction = random.randint(0, 360)
+                self.timer = 0
+
             self.x += math.cos(angleRadians) * self.speed
             self.y -= math.sin(angleRadians) * self.speed
+
+        if self.state == "collect":
+            self.vector = pygame.math.Vector2(self.x, self.y)
+            self.target = pygame.math.Vector2(self.targetX, self.targetY)
+            self.direction = ((self.target - self.vector).as_polar())[1]
+
+            self.x += math.cos(angleRadians) * self.speed * 0.5
+            self.y -= math.sin(angleRadians) * self.speed * 0.5
+            
+
 
         self.image = pygame.transform.rotate(self.originalImage, self.direction)
         self.rect = self.image.get_rect()
@@ -132,13 +143,12 @@ class Ant(pygame.sprite.Sprite):
         if not self.rect.centery == int(self.y):
             self.y = float(self.rect.centery)
 
-        print("I")
-
         for sprite in foods:
-            print("H")
-            if self.rect.collidepoint(sprite.x, sprite.y):
-                print("hi")
-                sprite.breakDown(self.power)
+            if sprite.hitbox.collidepoint(self.x, self.y):
+                self.state = "collect"
+                self.targetX = self.x
+                self.targetY = self.y
+
 
 
         
@@ -160,18 +170,24 @@ class Food(pygame.sprite.Sprite):
             self.image = pygame.image.load(self.type+".png").convert_alpha()
             self.durability = random.randint(2000, 5000)
             self.stage = 0
-            self.rect = self.image
+            self.hitbox = pygame.Rect(self.x, self.y + 5, 20, 50)
+            self.rect = self.hitbox
             foods.add(self)
     def breakDown(self, amount):
+        
+        self.rect = self.hitbox
         print("hi!")
         self.durability -= amount
         if self.stage >= 4:
             self.kill()
-        else:
+        else:   
             if self.durability <= 0:
                 self.stage += 1
                 self.image = pygame.image.load(f"{self.type}Rot{self.stage}.png").convert_alpha()
                 self.durability = random.randint(2000, 5000)
+
+    def drawHitbox(self):
+        pygame.draw.rect(screen, (0, 0, 0), self.hitbox)
     
 
 for i in range(50):
@@ -277,11 +293,18 @@ while True:
         screenY = int(math.floor((mainHill.y - cameraY) * zoom))
         screen.blit(scaledAntHill, (screenX, screenY))
 
-         #draw apple
-        scaledApple = pygame.transform.scale(apple.image, (scaledSize, scaledSize))
+        #draw apple
+        scaledApple = pygame.transform.scale(apple.image, (scaledSize * 0.8, scaledSize))
         screenX = int(math.floor((apple.x - cameraX) * zoom))
         screenY = int(math.floor((apple.y - cameraY) * zoom))
         screen.blit(scaledApple, (screenX, screenY))
+
+
+        scaledHitbox = pygame.transform.scale(apple.hitbox, (scaledSize * 0.8, scaledSize))
+        screenX = int(math.floor((apple.x - cameraX) * zoom))
+        screenY = int(math.floor((apple.y - cameraY) * zoom))
+        screen.blit(scaledApple, (screenX, screenY))
+        apple.drawHitbox()
 
         #draw ants
         for ant in ants:

@@ -1,1 +1,1 @@
-self
+ angleRadians = math.radians(self.direction)
