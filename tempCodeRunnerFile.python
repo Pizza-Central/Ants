@@ -1,0 +1,48 @@
+import pygame
+import sys
+
+# 1. Initialize Pygame and the font module
+pygame.init()
+
+# 2. Set up the window dimensions
+SCREEN_WIDTH = 800
+SCREEN_HEIGHT = 600
+screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+pygame.display.set_caption("Pygame Text Example")
+
+# 3. Define colors (RGB format)
+WHITE = (255, 255, 255)
+GREEN = (0, 255, 0)
+DARK_BLUE = (0, 0, 50)
+
+font = pygame.font.SysFont("arial", 36)
+
+# 4. Create a font object
+# Use None for the default Pygame font, or specify a system font name like "Arial"
+font = pygame.font.SysFont(None, 48)
+
+# 5. Render the text into a Surface object
+# Parameters: (text_string, anti_aliasing_boolean, text_color, background_color_optional)
+text_surface = font.render("Hello, Pygame!", True, GREEN)
+
+# 6. Get the rectangular bounding box of the text to help position it
+text_rect = text_surface.get_rect()
+text_rect.center = (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
+
+# Game Loop
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+            pygame.quit()
+            sys.exit()
+
+    # Fill the background so old frames clear out
+    screen.fill(DARK_BLUE)
+
+    # 7. Draw (blit) the text surface onto the screen at the rect coordinates
+    screen.blit(text_surface, text_rect)
+
+    # Update the display
+    pygame.display.flip()
