@@ -1,1 +1,1 @@
-        self.target = pygame.math.Vector2(self.targetX, self.targetY)
+* 0.5

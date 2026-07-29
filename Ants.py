@@ -24,7 +24,7 @@ play = True
 isDragging = False
 lastMouseX = 0
 lastMouseY = 0
-screenRect = pygame.Rect(0, 0, 18000, 10000)
+screenRect = pygame.Rect(-20, -20, 18000, 10000)
 antHill = pygame.image.load("anthill.png").convert_alpha()
 screenMove = True
 antDrag = False
@@ -86,7 +86,7 @@ foods = pygame.sprite.Group()
 
 #ant class
 class Ant(pygame.sprite.Sprite):
-    def __init__(self, x, y, direction = 0, power = 1):
+    def __init__(self, x, y, direction = 0, power = 10000):
         super().__init__()
         self.x = x
         self.y = y
@@ -104,6 +104,8 @@ class Ant(pygame.sprite.Sprite):
         self.power = power
         ants.add(self)
     def update(self):
+
+        print(self.inventory)
 
         if self.rect.top <= 0:
             self.direction += random.randint(170, 190)
@@ -127,17 +129,15 @@ class Ant(pygame.sprite.Sprite):
             self.y -= math.sin(angleRadians) * self.speed
 
         for sprite in foods:
-            if sprite.hitbox.collidepoint(self.x, self.y):
+            if (sprite.hitbox).collidepoint(self.x, self.y):
                 self.state = "collect"
-                self.targetX = self.x
-                self.targetY = self.y
+                self.targetX = sprite.rect.centerx
+                self.targetY = sprite.rect.centery
                 self.targetSprite = sprite
                 self.inventory.append(sprite.type)
 
         if self.state == "collect":
             self.vector = pygame.math.Vector2(self.x, self.y)
-            print(self.targetX)
-            print(self.targetY)
             self.target = pygame.math.Vector2(self.targetX, self.targetY)
             self.direction = ((self.target - self.vector).as_polar())[1]
 
@@ -148,27 +148,30 @@ class Ant(pygame.sprite.Sprite):
             self.targetSprite.breakDown(self.power)
 
 
-            if self.targetSprite.stage >= 4:
-                print(1)
+            if self.targetSprite.stage > 4:
                 self.state = "deposit"
                 self.targetSprite = None
                 self.targetX = None
-        self.targetY = None
+                self.targetY = None
         if self.state == "deposit":
+            print("depositing")
             self.vector = pygame.math.Vector2(self.x, self.y)
             self.target = pygame.math.Vector2(100, 100)
-            self.direction = ((self.target - self.vector).as_polar())[1]
+            self.direction = pygame.math.Vector2(1, 0).angle_to(self.target - self.vector) 
+
+            #((self.target - self.vector).as_polar())[1]
 
             angleRadians = math.radians(self.direction)
 
-            self.x += math.cos(angleRadians) * self.speed * 0.5
-            self.y -= math.sin(angleRadians) * self.speed * 0.5
+            self.x += math.cos(angleRadians) * self.speed
+            self.y -= math.sin(angleRadians) * self.speed 
 
             if self.rect.collidepoint(100, 100):
                 for i in range(len(self.inventory)):
                     antHillInventory.append(self.inventory[i])
                     self.state = "search"
-            
+                    self.inventory.clear()
+
 
 
         self.image = pygame.transform.rotate(self.originalImage, self.direction)
@@ -207,31 +210,32 @@ class Food(pygame.sprite.Sprite):
             self.durability = random.randint(2000, 5000)
             self.stage = 0
             foods.add(self)
-            self.exists = True
             if self.type == "Apple":
                 self.hitbox = pygame.Rect(self.x - 2, self.y + 5, 10, 10)
                 self.scaleFactor = 0.8
             if self.type == "Banana":
                 self.hitbox = pygame.Rect(self.x - 7, self.y + 5, 10, 10)
                 self.scaleFactor = 0.5
+            if self.type == "Cherry":
+                self.hitbox = pygame.Rect(self.x - 7, self.y + 5, 10, 10)
+                self.scaleFactor = 0.8
             self.rect = self.hitbox
     def breakDown(self, amount):
         
         self.rect = self.hitbox
         self.durability -= amount
-        if self.stage >= 4:
+        if self.stage > 4:
             self.kill()
-            self.exists = False
         else:   
             if self.durability <= 0:
-                if self.exists:
-                    self.stage += 1
+                self.durability = random.randint(2000, 5000)
+                if 0 < self.stage < 6:
                     self.image = pygame.image.load(f"{self.type}Rot{self.stage}.png").convert_alpha()
-                    self.durability = random.randint(2000, 5000)
+                self.stage += 1
 
     
 
-for i in range(500):
+for i in range(1):
     randomAngle = random.randint(0, 360)
     Ant(10, 10, direction=randomAngle)
 
@@ -280,7 +284,6 @@ while True:
 
                 #pause function
                 if event.key == pygame.K_p:
-                    print("paused")
                     play = False
                     break
 
@@ -405,7 +408,6 @@ while True:
 
                 #pause function
                 if event.key == pygame.K_p:
-                    print("unpaused")
                     play = True
                     break
 
