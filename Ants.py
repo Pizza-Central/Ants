@@ -26,6 +26,9 @@ lastMouseX = 0
 lastMouseY = 0
 screenRect = pygame.Rect(0, 0, 18000, 10000)
 antHill = pygame.image.load("anthill.png").convert_alpha()
+screenMove = True
+antDrag = False
+antHillInventory = []
 
 #create a new tile
 def createTile(baseColor, roughness = 15):
@@ -123,8 +126,18 @@ class Ant(pygame.sprite.Sprite):
             self.x += math.cos(angleRadians) * self.speed
             self.y -= math.sin(angleRadians) * self.speed
 
+        for sprite in foods:
+            if sprite.hitbox.collidepoint(self.x, self.y):
+                self.state = "collect"
+                self.targetX = self.x
+                self.targetY = self.y
+                self.targetSprite = sprite
+                self.inventory.append(sprite.type)
+
         if self.state == "collect":
             self.vector = pygame.math.Vector2(self.x, self.y)
+            print(self.targetX)
+            print(self.targetY)
             self.target = pygame.math.Vector2(self.targetX, self.targetY)
             self.direction = ((self.target - self.vector).as_polar())[1]
 
@@ -135,11 +148,26 @@ class Ant(pygame.sprite.Sprite):
             self.targetSprite.breakDown(self.power)
 
 
-            if self.targetSprite.stage > 4:
-                self.state = "search"
+            if self.targetSprite.stage >= 4:
+                print(1)
+                self.state = "deposit"
                 self.targetSprite = None
                 self.targetX = None
-                self.targetY = None
+        self.targetY = None
+        if self.state == "deposit":
+            self.vector = pygame.math.Vector2(self.x, self.y)
+            self.target = pygame.math.Vector2(100, 100)
+            self.direction = ((self.target - self.vector).as_polar())[1]
+
+            angleRadians = math.radians(self.direction)
+
+            self.x += math.cos(angleRadians) * self.speed * 0.5
+            self.y -= math.sin(angleRadians) * self.speed * 0.5
+
+            if self.rect.collidepoint(100, 100):
+                for i in range(len(self.inventory)):
+                    antHillInventory.append(self.inventory[i])
+                    self.state = "search"
             
 
 
@@ -155,12 +183,7 @@ class Ant(pygame.sprite.Sprite):
             self.y = float(self.rect.centery)
 
 
-        for sprite in foods:
-            if sprite.hitbox.collidepoint(self.x, self.y):
-                self.state = "collect"
-                self.targetX = self.x
-                self.targetY = self.y
-                self.targetSprite = sprite
+
 
 
 
@@ -183,14 +206,18 @@ class Food(pygame.sprite.Sprite):
             self.image = pygame.image.load(self.type+".png").convert_alpha()
             self.durability = random.randint(2000, 5000)
             self.stage = 0
-            self.hitbox = pygame.Rect(self.x, self.y + 5, 20, 50)
-            self.rect = self.hitbox
             foods.add(self)
             self.exists = True
+            if self.type == "Apple":
+                self.hitbox = pygame.Rect(self.x - 2, self.y + 5, 10, 10)
+                self.scaleFactor = 0.8
+            if self.type == "Banana":
+                self.hitbox = pygame.Rect(self.x - 7, self.y + 5, 10, 10)
+                self.scaleFactor = 0.5
+            self.rect = self.hitbox
     def breakDown(self, amount):
         
         self.rect = self.hitbox
-        print("hi!")
         self.durability -= amount
         if self.stage >= 4:
             self.kill()
@@ -202,18 +229,22 @@ class Food(pygame.sprite.Sprite):
                     self.image = pygame.image.load(f"{self.type}Rot{self.stage}.png").convert_alpha()
                     self.durability = random.randint(2000, 5000)
 
-    def drawHitbox(self):
-        pygame.draw.rect(screen, (0, 0, 0), self.hitbox)
     
 
-for i in range(50):
+for i in range(500):
     randomAngle = random.randint(0, 360)
     Ant(10, 10, direction=randomAngle)
 
-mainHill = Anthill(10, 10)
+mainHill = Anthill(100, 100)
 
-#placehold
-apple = Food(100, 100, "Apple")
+for i in range(50):
+    randomCoords = random.randint(0, 500)
+    randomCoords1 = random.randint(0, 500)
+    Food(randomCoords, randomCoords1,"Apple")
+for i in range(50):
+    randomCoords = random.randint(0, 500)
+    randomCoords1 = random.randint(0, 500)
+    Food(randomCoords, randomCoords1,"Banana")
 
 #game loop
 while True:
@@ -258,6 +289,7 @@ while True:
                 if event.button == 1:
                     isDragging = True
                     lastMouseX, lastMouseY = event.pos
+                    screenMove = True
 
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1:
@@ -265,18 +297,30 @@ while True:
 
             #mouse moving
             elif event.type == pygame.MOUSEMOTION:
-                if isDragging:
-                    for sprite in ants:
-                        if sprite.rect.collidepoint(mouseCoords):
-                            
 
-                    mouseX, mouseY = event.pos
-                    changeX = mouseX - lastMouseX
-                    changeY = mouseY - lastMouseY
-                    cameraX -= changeX / zoom
-                    cameraY -= changeY / zoom
-                    lastMouseX = mouseX
-                    lastMouseY = mouseY
+                currentX, currentY = event.pos
+
+                if isDragging:
+
+                    changeX = currentX - lastMouseX
+                    changeY = currentY - lastMouseY
+                    antDrag = False
+
+                    for sprite in ants:
+                        if sprite.rect.collidepoint(event.pos):
+                            sprite.x += changeX / zoom
+                            sprite.y += changeY / zoom
+                            screenMove = False
+                            antDrag = True
+                            break
+
+                    if screenMove and not antDrag:
+                        cameraX -= changeX / zoom
+                        cameraY -= changeY / zoom
+
+                lastMouseX = currentX
+                lastMouseY = currentY
+                   
 
         #ants do ant things
         ants.update()
@@ -317,11 +361,14 @@ while True:
         screenY = int(math.floor((mainHill.y - cameraY) * zoom))
         screen.blit(scaledAntHill, (screenX, screenY))
 
-        #draw apple
-        scaledApple = pygame.transform.scale(apple.image, (scaledSize * 0.8, scaledSize))
-        screenX = int(math.floor((apple.x - cameraX) * zoom))
-        screenY = int(math.floor((apple.y - cameraY) * zoom))
-        screen.blit(scaledApple, (screenX, screenY))
+
+        for food in foods:
+            foodScaledSize = int(32 * zoom)
+            if foodScaledSize > 0:
+                scaledFoodImg = pygame.transform.scale(food.image, (foodScaledSize * food.scaleFactor, foodScaledSize))
+                screenX = int(math.floor((food.x - cameraX) * zoom))
+                screenY = int(math.floor((food.y - cameraY) * zoom))
+                screen.blit(scaledFoodImg, (screenX, screenY))
 
 
 

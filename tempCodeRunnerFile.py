@@ -1,1 +1,1 @@
-apple.image
+        self.target = pygame.math.Vector2(self.targetX, self.targetY)
