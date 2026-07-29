@@ -1,1 +1,1 @@
- angleRadians = math.radians(self.direction)
+apple.image

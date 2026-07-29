@@ -93,6 +93,7 @@ class Ant(pygame.sprite.Sprite):
         self.inventory = []
         self.targetX = None
         self.targetY = None
+        self.targetSprite = None
         self.originalImage = pygame.image.load("ant.png").convert_alpha()
         self.image = self.originalImage
         self.rect = self.image.get_rect()
@@ -127,8 +128,18 @@ class Ant(pygame.sprite.Sprite):
             self.target = pygame.math.Vector2(self.targetX, self.targetY)
             self.direction = ((self.target - self.vector).as_polar())[1]
 
+            angleRadians = math.radians(self.direction)
+
             self.x += math.cos(angleRadians) * self.speed * 0.5
             self.y -= math.sin(angleRadians) * self.speed * 0.5
+            self.targetSprite.breakDown(self.power)
+
+
+            if self.targetSprite.stage > 4:
+                self.state = "search"
+                self.targetSprite = None
+                self.targetX = None
+                self.targetY = None
             
 
 
@@ -143,11 +154,13 @@ class Ant(pygame.sprite.Sprite):
         if not self.rect.centery == int(self.y):
             self.y = float(self.rect.centery)
 
+
         for sprite in foods:
             if sprite.hitbox.collidepoint(self.x, self.y):
                 self.state = "collect"
                 self.targetX = self.x
                 self.targetY = self.y
+                self.targetSprite = sprite
 
 
 
@@ -173,6 +186,7 @@ class Food(pygame.sprite.Sprite):
             self.hitbox = pygame.Rect(self.x, self.y + 5, 20, 50)
             self.rect = self.hitbox
             foods.add(self)
+            self.exists = True
     def breakDown(self, amount):
         
         self.rect = self.hitbox
@@ -180,11 +194,13 @@ class Food(pygame.sprite.Sprite):
         self.durability -= amount
         if self.stage >= 4:
             self.kill()
+            self.exists = False
         else:   
             if self.durability <= 0:
-                self.stage += 1
-                self.image = pygame.image.load(f"{self.type}Rot{self.stage}.png").convert_alpha()
-                self.durability = random.randint(2000, 5000)
+                if self.exists:
+                    self.stage += 1
+                    self.image = pygame.image.load(f"{self.type}Rot{self.stage}.png").convert_alpha()
+                    self.durability = random.randint(2000, 5000)
 
     def drawHitbox(self):
         pygame.draw.rect(screen, (0, 0, 0), self.hitbox)
@@ -204,6 +220,10 @@ while True:
 
     #gameplay
     while play:
+
+        #mouse
+        mouseCoords = pygame.mouse.get_pos()
+
         #get key events
         for event in pygame.event.get():
 
@@ -246,6 +266,10 @@ while True:
             #mouse moving
             elif event.type == pygame.MOUSEMOTION:
                 if isDragging:
+                    for sprite in ants:
+                        if sprite.rect.collidepoint(mouseCoords):
+                            
+
                     mouseX, mouseY = event.pos
                     changeX = mouseX - lastMouseX
                     changeY = mouseY - lastMouseY
@@ -300,11 +324,6 @@ while True:
         screen.blit(scaledApple, (screenX, screenY))
 
 
-        scaledHitbox = pygame.transform.scale(apple.hitbox, (scaledSize * 0.8, scaledSize))
-        screenX = int(math.floor((apple.x - cameraX) * zoom))
-        screenY = int(math.floor((apple.y - cameraY) * zoom))
-        screen.blit(scaledApple, (screenX, screenY))
-        apple.drawHitbox()
 
         #draw ants
         for ant in ants:
