@@ -27,7 +27,6 @@ lastMouseY = 0
 screenRect = pygame.Rect(-20, -20, 18000, 10000)
 antHill = pygame.image.load("anthill.png").convert_alpha()
 screenMove = True
-antDrag = False
 antHillInventory = []
 
 #create a new tile
@@ -75,7 +74,7 @@ for y in range(gridHeight):
 cameraX = 0  
 cameraY = 0  
 zoom = 1.0
-zoomMax = 10.0
+zoomMax = 100.0
 zoomMin = max(screenWidth / 18000, screenHeight / 10000)
 
 #ants
@@ -86,7 +85,7 @@ foods = pygame.sprite.Group()
 
 #ant class
 class Ant(pygame.sprite.Sprite):
-    def __init__(self, x, y, direction = 0, power = 10000):
+    def __init__(self, x, y, direction = 0, power = 1):
         super().__init__()
         self.x = x
         self.y = y
@@ -104,8 +103,6 @@ class Ant(pygame.sprite.Sprite):
         self.power = power
         ants.add(self)
     def update(self):
-
-        print(self.inventory)
 
         if self.rect.top <= 0:
             self.direction += random.randint(170, 190)
@@ -143,8 +140,8 @@ class Ant(pygame.sprite.Sprite):
 
             angleRadians = math.radians(self.direction)
 
-            self.x += math.cos(angleRadians) * self.speed * 0.5
-            self.y -= math.sin(angleRadians) * self.speed * 0.5
+            self.x += (math.cos(angleRadians) + random.randint(-2, 2)) * self.speed * 0.5
+            self.y += (math.sin(angleRadians) + random.randint(-2, 2)) * self.speed * 0.5
             self.targetSprite.breakDown(self.power)
 
 
@@ -154,23 +151,20 @@ class Ant(pygame.sprite.Sprite):
                 self.targetX = None
                 self.targetY = None
         if self.state == "deposit":
-            print("depositing")
-            self.vector = pygame.math.Vector2(self.x, self.y)
-            self.target = pygame.math.Vector2(100, 100)
-            self.direction = pygame.math.Vector2(1, 0).angle_to(self.target - self.vector) 
-
-            #((self.target - self.vector).as_polar())[1]
-
+            self.vector = (self.x, self.y)
+            self.target = (150, 150)
+            self.directionVectorX = self.target[0] - self.vector[0]
+            self.directionVectorY = self.target[1] - self.vector[1]
+            self.direction = (math.degrees(math.atan2((self.directionVectorY), (self.directionVectorX))))
             angleRadians = math.radians(self.direction)
-
             self.x += math.cos(angleRadians) * self.speed
-            self.y -= math.sin(angleRadians) * self.speed 
+            self.y += math.sin(angleRadians) * self.speed 
 
-            if self.rect.collidepoint(100, 100):
+            if self.rect.collidepoint(150, 150):
                 for i in range(len(self.inventory)):
-                    antHillInventory.append(self.inventory[i])
+                    antHillInventory.append(self.inventory[0])
                     self.state = "search"
-                    self.inventory.clear()
+                    self.inventory.pop(0)
 
 
 
@@ -235,9 +229,9 @@ class Food(pygame.sprite.Sprite):
 
     
 
-for i in range(1):
+for i in range(500):
     randomAngle = random.randint(0, 360)
-    Ant(10, 10, direction=randomAngle)
+    Ant(100, 100, direction=randomAngle)
 
 mainHill = Anthill(100, 100)
 
@@ -249,6 +243,10 @@ for i in range(50):
     randomCoords = random.randint(0, 500)
     randomCoords1 = random.randint(0, 500)
     Food(randomCoords, randomCoords1,"Banana")
+for i in range(50):
+    randomCoords = random.randint(0, 500)
+    randomCoords1 = random.randint(0, 500)
+    Food(randomCoords, randomCoords1,"Cherry")
 
 #game loop
 while True:
@@ -307,17 +305,8 @@ while True:
 
                     changeX = currentX - lastMouseX
                     changeY = currentY - lastMouseY
-                    antDrag = False
 
-                    for sprite in ants:
-                        if sprite.rect.collidepoint(event.pos):
-                            sprite.x += changeX / zoom
-                            sprite.y += changeY / zoom
-                            screenMove = False
-                            antDrag = True
-                            break
-
-                    if screenMove and not antDrag:
+                    if screenMove:
                         cameraX -= changeX / zoom
                         cameraY -= changeY / zoom
 
@@ -359,7 +348,7 @@ while True:
 
 
         #draw anthill
-        scaledAntHill = pygame.transform.scale(antHill, (scaledSize, scaledSize))
+        scaledAntHill = pygame.transform.scale(antHill, (scaledSize * 2, scaledSize * 2))
         screenX = int(math.floor((mainHill.x - cameraX) * zoom))
         screenY = int(math.floor((mainHill.y - cameraY) * zoom))
         screen.blit(scaledAntHill, (screenX, screenY))
@@ -384,6 +373,9 @@ while True:
                 screenX = int(math.floor((ant.x - cameraX) * zoom))
                 screenY = int(math.floor((ant.y - cameraY) * zoom))
                 screen.blit(scaledAntImg, (screenX, screenY))
+
+
+        print(antHillInventory)
 
 
 
