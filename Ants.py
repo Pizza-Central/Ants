@@ -1,4 +1,6 @@
 #Ants
+#also my battle cats seed: 1362461804
+
 
 #imports
 import pygame
@@ -28,6 +30,7 @@ screenRect = pygame.Rect(-20, -20, 18000, 10000)
 antHill = pygame.image.load("anthill.png").convert_alpha()
 screenMove = True
 antHillInventory = []
+points = 0
 
 #create a new tile
 def createTile(baseColor, roughness = 15):
@@ -83,14 +86,15 @@ ants = pygame.sprite.Group()
 #foods
 foods = pygame.sprite.Group()
 
+
 #ant class
 class Ant(pygame.sprite.Sprite):
-    def __init__(self, x, y, direction = 0, power = 1):
+    def __init__(self, x, y, direction = 0, power = 10000):
         super().__init__()
         self.x = x
         self.y = y
         self.direction = direction
-        self.speed = 0.5
+        self.speed = 5
         self.state = "search"
         self.inventory = []
         self.targetX = None
@@ -165,6 +169,7 @@ class Ant(pygame.sprite.Sprite):
                     antHillInventory.append(self.inventory[0])
                     self.state = "search"
                     self.inventory.pop(0)
+                    
 
 
 
@@ -212,7 +217,7 @@ class Food(pygame.sprite.Sprite):
                 self.scaleFactor = 0.5
             if self.type == "Cherry":
                 self.hitbox = pygame.Rect(self.x - 7, self.y + 5, 10, 10)
-                self.scaleFactor = 0.8
+                self.scaleFactor = 0.9
             self.rect = self.hitbox
     def breakDown(self, amount):
         
@@ -235,15 +240,15 @@ for i in range(500):
 
 mainHill = Anthill(100, 100)
 
-for i in range(50):
+for i in range(500):
     randomCoords = random.randint(0, 500)
     randomCoords1 = random.randint(0, 500)
     Food(randomCoords, randomCoords1,"Apple")
-for i in range(50):
+for i in range(500):
     randomCoords = random.randint(0, 500)
     randomCoords1 = random.randint(0, 500)
     Food(randomCoords, randomCoords1,"Banana")
-for i in range(50):
+for i in range(500):
     randomCoords = random.randint(0, 500)
     randomCoords1 = random.randint(0, 500)
     Food(randomCoords, randomCoords1,"Cherry")
@@ -362,6 +367,12 @@ while True:
                 screenY = int(math.floor((food.y - cameraY) * zoom))
                 screen.blit(scaledFoodImg, (screenX, screenY))
 
+        font = pygame.font.SysFont("Segoe Print", 20)
+        pause = font.render(f"points: {str(points)}", True, (0, 0, 0))
+        textRect = pause.get_rect()
+        textRect.center = (screenWidth // 1.1, screenHeight // 7)
+        screen.blit(pause, textRect)
+
 
 
         #draw ants
@@ -375,7 +386,7 @@ while True:
                 screen.blit(scaledAntImg, (screenX, screenY))
 
 
-        print(antHillInventory)
+        points = len(antHillInventory)
 
 
 
