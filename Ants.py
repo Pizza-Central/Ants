@@ -26,7 +26,7 @@ play = True
 isDragging = False
 lastMouseX = 0
 lastMouseY = 0
-screenRect = pygame.Rect(-20, -20, 18000, 10000)
+screenRect = pygame.Rect(0, 0, 18000, 10000)
 antHill = pygame.image.load("anthill.png").convert_alpha()
 screenMove = True
 antHillInventory = []
@@ -77,7 +77,7 @@ for y in range(gridHeight):
 cameraX = 0  
 cameraY = 0  
 zoom = 1.0
-zoomMax = 100.0
+zoomMax = 10.0
 zoomMin = max(screenWidth / 18000, screenHeight / 10000)
 
 #ants
@@ -89,12 +89,12 @@ foods = pygame.sprite.Group()
 
 #ant class
 class Ant(pygame.sprite.Sprite):
-    def __init__(self, x, y, direction = 0, power = 10000):
+    def __init__(self, x, y, direction = 0, power = 1):
         super().__init__()
         self.x = x
         self.y = y
         self.direction = direction
-        self.speed = 5
+        self.speed = 0.5
         self.state = "search"
         self.inventory = []
         self.targetX = None
@@ -107,6 +107,7 @@ class Ant(pygame.sprite.Sprite):
         self.power = power
         ants.add(self)
     def update(self):
+        self.rect = self.image.get_rect()
 
         if self.rect.top <= 0:
             self.direction += random.randint(170, 190)
@@ -135,7 +136,7 @@ class Ant(pygame.sprite.Sprite):
                 self.targetX = sprite.rect.centerx
                 self.targetY = sprite.rect.centery
                 self.targetSprite = sprite
-                self.inventory.append(sprite.type)
+
 
         if self.state == "collect":
             self.vector = pygame.math.Vector2(self.x, self.y)
@@ -154,6 +155,7 @@ class Ant(pygame.sprite.Sprite):
                 self.targetSprite = None
                 self.targetX = None
                 self.targetY = None
+                self.inventory.append(sprite.type)
         if self.state == "deposit":
             self.vector = (self.x, self.y)
             self.target = (150, 150)
@@ -167,8 +169,8 @@ class Ant(pygame.sprite.Sprite):
             if self.rect.collidepoint(150, 150):
                 for i in range(len(self.inventory)):
                     antHillInventory.append(self.inventory[0])
-                    self.state = "search"
                     self.inventory.pop(0)
+                self.state = "search"
                     
 
 
@@ -240,15 +242,15 @@ for i in range(500):
 
 mainHill = Anthill(100, 100)
 
-for i in range(500):
+for i in range(50):
     randomCoords = random.randint(0, 500)
     randomCoords1 = random.randint(0, 500)
     Food(randomCoords, randomCoords1,"Apple")
-for i in range(500):
+for i in range(50):
     randomCoords = random.randint(0, 500)
     randomCoords1 = random.randint(0, 500)
     Food(randomCoords, randomCoords1,"Banana")
-for i in range(500):
+for i in range(50):
     randomCoords = random.randint(0, 500)
     randomCoords1 = random.randint(0, 500)
     Food(randomCoords, randomCoords1,"Cherry")
@@ -387,7 +389,6 @@ while True:
 
 
         points = len(antHillInventory)
-
 
 
 
